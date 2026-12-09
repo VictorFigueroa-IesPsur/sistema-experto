@@ -108,6 +108,6 @@ Para adaptar la normativa (RD 742/2013 y Guía de la Junta de Andalucía) a un s
 ---
 
 ## 👥 Autores
-* Nombre del Integrante 1
-* Nombre del Integrante 2
-* Nombre del Integrante 3
+* Víctor Daniel Rodríguez Figueroa
+* Manuel Avecillas Gavilán
+* Alejandro López Claro
