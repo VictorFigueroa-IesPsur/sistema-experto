@@ -1,0 +1,132 @@
+# --- Preguntas ---
+preguntas:
+  # pH (A1, J2)
+  ph_fuera_7_2_a_8: "¿El pH está fuera de 7,2–8,0?"
+  ph_menor_6_o_mayor_9: "¿El pH es menor que 6 o mayor que 9?"
+  # Desinfección y tipo de piscina (A2, A3)
+  usa_cloro: "¿La piscina se desinfecta con cloro o sus derivados?"
+  piscina_cubierta: "¿La piscina es cubierta?"
+  # Cloro libre (A2, J1)
+  cloro_libre_fuera_0_5_a_2: "¿El cloro libre está fuera de 0,5–2,0 mg/l?"
+  cloro_libre_ausente_o_mayor_5: "¿No hay cloro libre o supera 5 mg/l?"
+  # Cloro combinado (A3)
+  cloro_combinado_mayor_0_6: "¿El cloro combinado supera 0,6 mg/l?"
+  cloro_combinado_mayor_3: "¿El cloro combinado supera 3 mg/l?"
+
+
+# --- Umbrales encajados: el alto implica el bajo ---
+  incompatibles:
+  - [usa_cloro, usa_bromo]
+  - [piscina_cubierta, piscina_aire_libre]
+
+
+  reglas:
+# --- Umbrales encajados: el alto implica el bajo ---
+  - id: D1
+    si: [ph_menor_6_o_mayor_9]
+    entonces: ph_fuera_7_2_a_8
+    prioridad: 1
+  - id: D2
+    si: [cloro_libre_ausente_o_mayor_5]
+    entonces: cloro_libre_fuera_0_5_a_2
+    prioridad: 1
+  - id: D3
+    si: [cloro_combinado_mayor_3]
+    entonces: cloro_combinado_mayor_0_6
+    prioridad: 1
+
+
+# --- pH (A1, J2) ---
+  - id: A1a
+    si: [ph_fuera_7_2_a_8]
+    entonces: accion_calcular_indice_langelier
+    prioridad: 1
+  - id: J2a
+    si: [ph_fuera_7_2_a_8]
+    entonces: accion_revisar_deposito_ph
+    prioridad: 1
+  - id: A1b
+    si: [ph_menor_6_o_mayor_9]
+    entonces: accion_cerrar_vaso
+    prioridad: 10
+
+# --- Cloro libre (A2, J1) ---
+  - id: J1a
+    si: [usa_cloro, cloro_libre_fuera_0_5_a_2]
+    entonces: accion_revisar_deposito_desinfectante
+    prioridad: 1
+  - id: A2a
+    si: [usa_cloro, cloro_libre_ausente_o_mayor_5]
+    entonces: accion_cerrar_vaso
+    prioridad: 10
+  - id: A2b
+    si: [usa_cloro, cloro_libre_fuera_0_5_a_2, piscina_cubierta]
+    entonces: accion_renovar_aire
+    prioridad: 1
+
+# --- Cloro combinado (A3) ---
+  - id: A3a
+    si: [usa_cloro, cloro_combinado_mayor_0_6, piscina_cubierta]
+    entonces: accion_renovar_aire
+    prioridad: 1
+  - id: A3b
+    si: [usa_cloro, cloro_combinado_mayor_3]
+    entonces: accion_cerrar_vaso
+    prioridad: 10
+
+
+# --- Casos ---
+casos:
+  - id: P1
+    descripcion: "pH y cloro correctos: no debe salir ninguna acción"
+    respuestas:
+      usa_cloro: si
+    espera: []
+    no_espera: [accion_cerrar_vaso, accion_revisar_deposito_ph, accion_revisar_deposito_desinfectante]
+
+  - id: P2
+    descripcion: "pH 8,4: fuera de rango pero sin cierre (A1, J2)"
+    respuestas:
+      ph_fuera_7_2_a_8: si
+    espera: [accion_calcular_indice_langelier, accion_revisar_deposito_ph]
+    no_espera: [accion_cerrar_vaso]
+
+  - id: P3
+    descripcion: "pH 9,3: cierre y además revisar el depósito (prueba D1)"
+    respuestas:
+      ph_menor_6_o_mayor_9: si
+    espera: [accion_cerrar_vaso, accion_revisar_deposito_ph, accion_calcular_indice_langelier]
+
+  - id: P4
+    descripcion: "Cloro libre 0,3 mg/l al aire libre (J1)"
+    respuestas:
+      usa_cloro: si
+      cloro_libre_fuera_0_5_a_2: si
+    espera: [accion_revisar_deposito_desinfectante]
+    no_espera: [accion_cerrar_vaso, accion_renovar_aire]
+
+  - id: P5
+    descripcion: "Cloro libre 6 mg/l en piscina cubierta (A2, prueba D2)"
+    respuestas:
+      usa_cloro: si
+      cloro_libre_ausente_o_mayor_5: si
+      piscina_cubierta: si
+    espera: [accion_cerrar_vaso, accion_revisar_deposito_desinfectante, accion_renovar_aire]
+
+  - id: P6
+    descripcion: "Piscina de bromo sin cloro libre: no se cierra"
+    respuestas:
+      usa_cloro: no
+      cloro_libre_ausente_o_mayor_5: si
+    espera: []
+    no_espera: [accion_cerrar_vaso]
+
+  - id: P7
+    descripcion: "Cloro combinado 3,5 mg/l en cubierta (A3, prueba D3)"
+    respuestas:
+      usa_cloro: si
+      cloro_combinado_mayor_3: si
+      piscina_cubierta: si
+    espera: [accion_cerrar_vaso, accion_renovar_aire]
+
+
