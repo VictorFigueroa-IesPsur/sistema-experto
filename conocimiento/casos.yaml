@@ -1,0 +1,116 @@
+casos:
+  - id: C1
+    descripcion: "Agua turbia y todavía no se han lavado los filtros"
+    respuestas:
+      turbidez_mayor_5: si
+      turbidez_mayor_20: no
+      filtros_lavados: no
+    espera: [accion_lavar_filtros_y_renovar_agua]
+    no_espera: [accion_cerrar_vaso, accion_cambiar_material_filtrante]
+
+  - id: C2
+    descripcion: "Agua turbia que persiste tras haber lavado los filtros sin superar 20 UNF"
+    respuestas:
+      turbidez_mayor_5: si
+      turbidez_mayor_20: no
+      filtros_lavados: si
+    espera: [accion_cambiar_material_filtrante]
+    no_espera: [accion_cerrar_vaso]
+
+  - id: C3
+    descripcion: "Turbidez crítica superior a 20 UNF (prevalece el cierre por prioridad)"
+    respuestas:
+      turbidez_mayor_5: si
+      turbidez_mayor_20: si
+      filtros_lavados: no
+    espera: [accion_cerrar_vaso]
+    no_espera: []
+
+  - id: C4
+    descripcion: "pH fuera de rango (7,2-8,0) dentro de márgenes sin cierre"
+    respuestas:
+      ph_fuera_7_2_a_8: si
+      ph_menor_6_o_mayor_9: no
+    espera: [accion_calcular_indice_langelier, accion_revisar_deposito_ph]
+    no_espera: [accion_cerrar_vaso]
+
+  - id: C5
+    descripcion: "pH extremo menor de 6,0 o mayor de 9,0 (motivo de cierre)"
+    respuestas:
+      ph_fuera_7_2_a_8: si
+      ph_menor_6_o_mayor_9: si
+    espera: [accion_cerrar_vaso]
+    no_espera: []
+
+  - id: C6
+    descripcion: "Cloro libre fuera de rango (0,5-2,0 mg/l) en piscina al aire libre sin llegar a cierre"
+    respuestas:
+      usa_cloro: si
+      cloro_libre_fuera_0_5_a_2: si
+      cloro_libre_ausente_o_mayor_5: no
+      piscina_cubierta: no
+    espera: [accion_revisar_deposito_desinfectante]
+    no_espera: [accion_cerrar_vaso, accion_renovar_aire]
+
+  - id: C7
+    descripcion: "Cloro libre ausente o superior a 5 mg/l en piscina cubierta"
+    respuestas:
+      usa_cloro: si
+      cloro_libre_fuera_0_5_a_2: si
+      cloro_libre_ausente_o_mayor_5: si
+      piscina_cubierta: si
+    espera: [accion_cerrar_vaso, accion_renovar_aire]
+    no_espera: []
+
+  - id: C8
+    descripcion: "Cloro combinado superior a 0,6 mg/l sin superar 3 mg/l en piscina cubierta"
+    respuestas:
+      usa_cloro: si
+      cloro_combinado_mayor_0_6: si
+      piscina_cubierta: si
+    espera: [accion_renovar_aire]
+    no_espera: [accion_cerrar_vaso]
+
+  - id: C9
+    descripcion: "Desagüe del fondo no visible (falta de transparencia)"
+    respuestas:
+      desague_no_visible: si
+    espera: [accion_cerrar_vaso]
+    no_espera: []
+
+  - id: C10
+    descripcion: "Presencia de heces o vómitos en el agua"
+    respuestas:
+      heces_o_vomitos: si
+    espera: [accion_retirar_heces_y_limpiar_vaso, accion_subir_desinfectante, accion_evacuar_banistas]
+    no_espera: []
+
+  - id: C11
+    descripcion: "Análisis positivo en E. coli o Pseudomonas aeruginosa"
+    respuestas:
+      analisis_e_coli_positivo: si
+    espera: [accion_cerrar_vaso, accion_cloracion_choque_sin_banistas, accion_nueva_muestra_control]
+    no_espera: []
+
+  - id: C12
+    descripcion: "Fallo en la bomba dosificadora"
+    respuestas:
+      dosificadora_falla: si
+    espera: [accion_calibrar_revisar_bomba_dosificadora, accion_avisar_servicio_tecnico]
+    no_espera: [accion_cerrar_vaso]
+
+  - id: C13
+    descripcion: "Parámetros normales sin incidencias"
+    respuestas:
+      ph_fuera_7_2_a_8: no
+      ph_menor_6_o_mayor_9: no
+      cloro_libre_fuera_0_5_a_2: no
+      cloro_libre_ausente_o_mayor_5: no
+      turbidez_mayor_5: no
+      turbidez_mayor_20: no
+      desague_no_visible: no
+      heces_o_vomitos: no
+      analisis_e_coli_positivo: no
+      dosificadora_falla: no
+    espera: []
+    no_espera: [accion_cerrar_vaso, accion_lavar_filtros_y_renovar_agua, accion_cambiar_material_filtrante]
