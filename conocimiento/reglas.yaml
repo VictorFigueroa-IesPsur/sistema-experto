@@ -1,132 +1,250 @@
-# --- Preguntas ---
+# =============================================================================
+# Base de conocimiento · Piscina de uso público
+# Fuente: dosier de reglas (RD 742/2013 y guía de autocontrol de la Junta de
+# Andalucía). Cada regla indica la fila del dosier de la que sale.
+#
+# 25 reglas, cada una con una o dos premisas. Ninguna se repite: no hay dos
+# reglas con las mismas premisas, y la única conclusión a la que llegan varias
+# reglas es accion_cerrar_vaso, porque el dosier da varios motivos de cierre.
+#
+# Decisiones del grupo (para el README):
+#  D1. Se pregunta por intervalos (sí/no), no por el número.
+#  D2. Umbrales encajados: la regla de cierre exige primero el estado «fuera de
+#      rango» (p. ej. R4 pide ph_fuera_rango y ph_menor_6_o_mayor_9). Así solo
+#      se pregunta por el umbral de cierre si el valor ya está fuera de rango.
+#  D3. Langelier (A1) se deja como acción: «calcular el índice de Langelier».
+#  D4. «En cubiertas, renovar más el aire» (A2) se aplica al cloro libre fuera
+#      de rango en piscina cubierta.
+#  D5. Del cloro combinado (A3) y del bromo (A4) solo se cubre el cierre.
+#  D6. Escalado de J3 con el hecho filtros_lavados; escalado de J7 a J8 cuando
+#      el análisis confirma E. coli o Pseudomonas.
+#  D7. El cierre manda: prioridad 10. Sanitarias 8, estados 5,
+#      correctoras 3, equipos 1.
+# =============================================================================
+
 preguntas:
-  # pH (A1, J2)
   ph_fuera_7_2_a_8: "¿El pH está fuera de 7,2–8,0?"
   ph_menor_6_o_mayor_9: "¿El pH es menor que 6 o mayor que 9?"
-  # Desinfección y tipo de piscina (A2, A3)
   usa_cloro: "¿La piscina se desinfecta con cloro o sus derivados?"
-  piscina_cubierta: "¿La piscina es cubierta?"
-  # Cloro libre (A2, J1)
+  usa_bromo: "¿La piscina se desinfecta con bromo?"
   cloro_libre_fuera_0_5_a_2: "¿El cloro libre está fuera de 0,5–2,0 mg/l?"
   cloro_libre_ausente_o_mayor_5: "¿No hay cloro libre o supera 5 mg/l?"
-  # Cloro combinado (A3)
-  cloro_combinado_mayor_0_6: "¿El cloro combinado supera 0,6 mg/l?"
   cloro_combinado_mayor_3: "¿El cloro combinado supera 3 mg/l?"
+  bromo_mayor_10: "¿El bromo total supera 10 mg/l?"
+  piscina_cubierta: "¿La piscina es cubierta?"
+  turbidez_mayor_5: "¿La turbidez supera 5 UNF?"
+  turbidez_mayor_20: "¿La turbidez supera 20 UNF?"
+  filtros_lavados: "¿Ya se han lavado los filtros y renovado agua?"
+  desague_no_visible: "¿No se ve bien el desagüe del fondo?"
+  secchi_no_visible: "¿Tampoco se distingue el disco de Secchi?"
+  temperatura_agua_fuera_margen: "¿La temperatura del agua está fuera de 24–30 °C (36 °C en hidromasaje)?"
+  temperatura_agua_mayor_40: "¿La temperatura del agua supera 40 °C?"
+  heces_o_vomitos: "¿Hay heces o vómitos en el agua?"
+  indicadores_microbiologicos_fuera: "¿Algún indicador microbiológico del último análisis está fuera de margen?"
+  analisis_e_coli_positivo: "¿El análisis ha dado E. coli o Pseudomonas aeruginosa?"
+  dosificadora_falla: "¿La bomba dosificadora no funciona bien?"
+  caudalimetro_obstruido: "¿El caudalímetro está obstruido?"
 
-
-# --- Umbrales encajados: el alto implica el bajo ---
-  incompatibles:
+incompatibles:
   - [usa_cloro, usa_bromo]
-  - [piscina_cubierta, piscina_aire_libre]
 
+# Conclusiones finales, en el orden en que el encadenamiento hacia atrás
+# intenta demostrarlas al diagnosticar (el cierre primero).
+objetivos:
+  - accion_cerrar_vaso
+  - accion_retirar_residuos_desalojar_y_limpiar_vaso
+  - accion_investigar_origen_y_subir_cloro
+  - accion_cloracion_de_choque_y_nueva_muestra
+  - accion_revisar_deposito_regulador_ph
+  - accion_calcular_indice_langelier
+  - accion_revisar_deposito_desinfectante
+  - accion_renovar_aire
+  - accion_lavar_filtros_y_renovar_agua
+  - accion_cambiar_material_filtrante
+  - accion_ajustar_temperatura
+  - accion_calibrar_o_reparar_dosificadora
+  - accion_reparar_o_sustituir_caudalimetro
 
-  reglas:
-# --- Umbrales encajados: el alto implica el bajo ---
-  - id: D1
-    si: [ph_menor_6_o_mayor_9]
-    entonces: ph_fuera_7_2_a_8
-    prioridad: 1
-  - id: D2
-    si: [cloro_libre_ausente_o_mayor_5]
-    entonces: cloro_libre_fuera_0_5_a_2
-    prioridad: 1
-  - id: D3
-    si: [cloro_combinado_mayor_3]
-    entonces: cloro_combinado_mayor_0_6
-    prioridad: 1
-
-
-# --- pH (A1, J2) ---
-  - id: A1a
+reglas:
+  # ------------------------------------------------------------- pH (A1, J2)
+  - id: R1
+    fila: A1
+    descripcion: "pH fuera de 7,2–8,0: pH fuera de rango"
     si: [ph_fuera_7_2_a_8]
+    entonces: ph_fuera_rango
+    prioridad: 5
+
+  - id: R2
+    fila: J2
+    descripcion: "pH fuera de rango: revisar el depósito regulador de pH"
+    si: [ph_fuera_rango]
+    entonces: accion_revisar_deposito_regulador_ph
+    prioridad: 3
+
+  - id: R3
+    fila: A1
+    descripcion: "pH fuera de rango: calcular el índice de Langelier"
+    si: [ph_fuera_rango]
     entonces: accion_calcular_indice_langelier
-    prioridad: 1
-  - id: J2a
-    si: [ph_fuera_7_2_a_8]
-    entonces: accion_revisar_deposito_ph
-    prioridad: 1
-  - id: A1b
-    si: [ph_menor_6_o_mayor_9]
+    prioridad: 3
+
+  - id: R4
+    fila: A1
+    descripcion: "pH menor que 6 o mayor que 9: cerrar el vaso"
+    si: [ph_fuera_rango, ph_menor_6_o_mayor_9]
     entonces: accion_cerrar_vaso
     prioridad: 10
 
-# --- Cloro libre (A2, J1) ---
-  - id: J1a
+  # ------------------------------------------------------ Cloro libre (A2, J1)
+  - id: R5
+    fila: A2
+    descripcion: "Con cloro, cloro libre fuera de 0,5–2,0 mg/l: cloro libre fuera de rango"
     si: [usa_cloro, cloro_libre_fuera_0_5_a_2]
+    entonces: cloro_libre_fuera_rango
+    prioridad: 5
+
+  - id: R6
+    fila: J1
+    descripcion: "Cloro libre fuera de rango: revisar el depósito de desinfectante"
+    si: [cloro_libre_fuera_rango]
     entonces: accion_revisar_deposito_desinfectante
-    prioridad: 1
-  - id: A2a
-    si: [usa_cloro, cloro_libre_ausente_o_mayor_5]
+    prioridad: 3
+
+  - id: R7
+    fila: A2
+    descripcion: "Sin cloro libre o por encima de 5 mg/l: cerrar el vaso"
+    si: [cloro_libre_fuera_rango, cloro_libre_ausente_o_mayor_5]
     entonces: accion_cerrar_vaso
     prioridad: 10
-  - id: A2b
-    si: [usa_cloro, cloro_libre_fuera_0_5_a_2, piscina_cubierta]
-    entonces: accion_renovar_aire
-    prioridad: 1
 
-# --- Cloro combinado (A3) ---
-  - id: A3a
-    si: [usa_cloro, cloro_combinado_mayor_0_6, piscina_cubierta]
+  - id: R8
+    fila: A2
+    descripcion: "Cloro libre fuera de rango en piscina cubierta: renovar más el aire"
+    si: [cloro_libre_fuera_rango, piscina_cubierta]
     entonces: accion_renovar_aire
-    prioridad: 1
-  - id: A3b
+    prioridad: 3
+
+  # ------------------------------------------------- Cloro combinado y bromo
+  - id: R9
+    fila: A3
+    descripcion: "Con cloro, cloro combinado por encima de 3 mg/l: cerrar el vaso"
     si: [usa_cloro, cloro_combinado_mayor_3]
     entonces: accion_cerrar_vaso
     prioridad: 10
 
+  - id: R10
+    fila: A4
+    descripcion: "Con bromo, bromo total por encima de 10 mg/l: cerrar el vaso"
+    si: [usa_bromo, bromo_mayor_10]
+    entonces: accion_cerrar_vaso
+    prioridad: 10
 
-# --- Casos ---
-casos:
-  - id: P1
-    descripcion: "pH y cloro correctos: no debe salir ninguna acción"
-    respuestas:
-      usa_cloro: si
-    espera: []
-    no_espera: [accion_cerrar_vaso, accion_revisar_deposito_ph, accion_revisar_deposito_desinfectante]
+  # --------------------------------------------------------- Turbidez (A6, J3)
+  - id: R11
+    fila: A6
+    descripcion: "Turbidez por encima de 5 UNF: agua turbia"
+    si: [turbidez_mayor_5]
+    entonces: agua_turbia
+    prioridad: 5
 
-  - id: P2
-    descripcion: "pH 8,4: fuera de rango pero sin cierre (A1, J2)"
-    respuestas:
-      ph_fuera_7_2_a_8: si
-    espera: [accion_calcular_indice_langelier, accion_revisar_deposito_ph]
-    no_espera: [accion_cerrar_vaso]
+  - id: R12
+    fila: J3
+    descripcion: "Agua turbia: lavar los filtros y renovar más agua"
+    si: [agua_turbia]
+    entonces: accion_lavar_filtros_y_renovar_agua
+    prioridad: 3
 
-  - id: P3
-    descripcion: "pH 9,3: cierre y además revisar el depósito (prueba D1)"
-    respuestas:
-      ph_menor_6_o_mayor_9: si
-    espera: [accion_cerrar_vaso, accion_revisar_deposito_ph, accion_calcular_indice_langelier]
+  - id: R13
+    fila: J3
+    descripcion: "Agua turbia con los filtros ya lavados: cambiar el material filtrante"
+    si: [agua_turbia, filtros_lavados]
+    entonces: accion_cambiar_material_filtrante
+    prioridad: 3
 
-  - id: P4
-    descripcion: "Cloro libre 0,3 mg/l al aire libre (J1)"
-    respuestas:
-      usa_cloro: si
-      cloro_libre_fuera_0_5_a_2: si
-    espera: [accion_revisar_deposito_desinfectante]
-    no_espera: [accion_cerrar_vaso, accion_renovar_aire]
+  - id: R14
+    fila: A6
+    descripcion: "Turbidez por encima de 20 UNF: cerrar el vaso"
+    si: [agua_turbia, turbidez_mayor_20]
+    entonces: accion_cerrar_vaso
+    prioridad: 10
 
-  - id: P5
-    descripcion: "Cloro libre 6 mg/l en piscina cubierta (A2, prueba D2)"
-    respuestas:
-      usa_cloro: si
-      cloro_libre_ausente_o_mayor_5: si
-      piscina_cubierta: si
-    espera: [accion_cerrar_vaso, accion_revisar_deposito_desinfectante, accion_renovar_aire]
+  # ------------------------------------------------------- Transparencia (A7)
+  - id: R15
+    fila: A7
+    descripcion: "No se ve bien el desagüe del fondo: falta de transparencia"
+    si: [desague_no_visible]
+    entonces: falta_transparencia
+    prioridad: 5
 
-  - id: P6
-    descripcion: "Piscina de bromo sin cloro libre: no se cierra"
-    respuestas:
-      usa_cloro: no
-      cloro_libre_ausente_o_mayor_5: si
-    espera: []
-    no_espera: [accion_cerrar_vaso]
+  - id: R16
+    fila: A7
+    descripcion: "Tampoco se distingue el disco de Secchi: cerrar el vaso"
+    si: [falta_transparencia, secchi_no_visible]
+    entonces: accion_cerrar_vaso
+    prioridad: 10
 
-  - id: P7
-    descripcion: "Cloro combinado 3,5 mg/l en cubierta (A3, prueba D3)"
-    respuestas:
-      usa_cloro: si
-      cloro_combinado_mayor_3: si
-      piscina_cubierta: si
-    espera: [accion_cerrar_vaso, accion_renovar_aire]
+  # ------------------------------------------------------ Temperatura (A8, J4)
+  - id: R17
+    fila: J4
+    descripcion: "Temperatura del agua fuera de margen: ajustar la temperatura"
+    si: [temperatura_agua_fuera_margen]
+    entonces: accion_ajustar_temperatura
+    prioridad: 3
 
+  - id: R18
+    fila: A8
+    descripcion: "Temperatura del agua por encima de 40 °C: cerrar el vaso"
+    si: [temperatura_agua_fuera_margen, temperatura_agua_mayor_40]
+    entonces: accion_cerrar_vaso
+    prioridad: 10
 
+  # --------------------------------------------- Sanitarias (A9, J6, J7, J8)
+  - id: R19
+    fila: J6
+    descripcion: "Heces o vómitos: retirarlos, subir el desinfectante, sacar a los bañistas, vaciar y limpiar el vaso"
+    si: [heces_o_vomitos]
+    entonces: accion_retirar_residuos_desalojar_y_limpiar_vaso
+    prioridad: 8
+
+  - id: R20
+    fila: J7
+    descripcion: "Indicadores microbiológicos fuera de margen: contaminación microbiológica"
+    si: [indicadores_microbiologicos_fuera]
+    entonces: contaminacion_microbiologica
+    prioridad: 5
+
+  - id: R21
+    fila: J7
+    descripcion: "Contaminación microbiológica: cerrar el vaso"
+    si: [contaminacion_microbiologica]
+    entonces: accion_cerrar_vaso
+    prioridad: 10
+
+  - id: R22
+    fila: J7
+    descripcion: "Contaminación microbiológica: investigar el origen, subir el cloro libre, mantener el pH y controlar la transparencia"
+    si: [contaminacion_microbiologica]
+    entonces: accion_investigar_origen_y_subir_cloro
+    prioridad: 8
+
+  - id: R23
+    fila: A9, J8
+    descripcion: "E. coli o Pseudomonas: cloración de choque sin bañistas y nueva muestra antes de reabrir"
+    si: [contaminacion_microbiologica, analisis_e_coli_positivo]
+    entonces: accion_cloracion_de_choque_y_nueva_muestra
+    prioridad: 8
+
+  # ---------------------------------------------------------- Equipos (J9, J10)
+  - id: R24
+    fila: J9
+    descripcion: "La bomba dosificadora no funciona bien: calibrarla o repararla y avisar al servicio técnico"
+    si: [dosificadora_falla]
+    entonces: accion_calibrar_o_reparar_dosificadora
+    prioridad: 1
+
+  - id: R25
+    fila: J10
+    descripcion: "Caudalímetro obstruido: repararlo o sustituirlo y avisar al servicio técnico"
+    si: [caudalimetro_obstruido]
+    entonces: accion_reparar_o_sustituir_caudalimetro
+    prioridad: 1

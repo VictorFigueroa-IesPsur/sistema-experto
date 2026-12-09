@@ -1,4 +1,13 @@
+# =============================================================================
+# Casos de prueba · Piscina
+# Cada caso es una situación sacada del dosier y lo que el sistema debe concluir.
+# - respuestas: contestaciones del usuario. Lo que no aparece se toma como «no».
+# - espera: conclusiones que tienen que salir (si falta alguna, el caso falla).
+# - no_espera: conclusiones que no deben salir.
+# =============================================================================
+
 casos:
+  # ------------------------------------------ Turbidez (A6, J3) · enunciado
   - id: C1
     descripcion: "Agua turbia y todavía no se han lavado los filtros"
     respuestas:
@@ -9,7 +18,7 @@ casos:
     no_espera: [accion_cerrar_vaso, accion_cambiar_material_filtrante]
 
   - id: C2
-    descripcion: "Agua turbia que persiste tras haber lavado los filtros sin superar 20 UNF"
+    descripcion: "Sigue turbia aunque ya se han lavado los filtros"
     respuestas:
       turbidez_mayor_5: si
       turbidez_mayor_20: no
@@ -18,99 +27,181 @@ casos:
     no_espera: [accion_cerrar_vaso]
 
   - id: C3
-    descripcion: "Turbidez crítica superior a 20 UNF (prevalece el cierre por prioridad)"
+    descripcion: "Turbidez por encima de 20 UNF"
     respuestas:
       turbidez_mayor_5: si
       turbidez_mayor_20: si
-      filtros_lavados: no
     espera: [accion_cerrar_vaso]
-    no_espera: []
 
+  # ------------------------------------------------------- Sin incidencias
   - id: C4
-    descripcion: "pH fuera de rango (7,2-8,0) dentro de márgenes sin cierre"
+    descripcion: "Todo dentro de rango: no debe salir ninguna acción"
+    respuestas:
+      usa_cloro: si
+      piscina_cubierta: si
+    espera: []
+    no_espera:
+      - accion_cerrar_vaso
+      - accion_retirar_residuos_desalojar_y_limpiar_vaso
+      - accion_investigar_origen_y_subir_cloro
+      - accion_cloracion_de_choque_y_nueva_muestra
+      - accion_revisar_deposito_regulador_ph
+      - accion_calcular_indice_langelier
+      - accion_revisar_deposito_desinfectante
+      - accion_renovar_aire
+      - accion_lavar_filtros_y_renovar_agua
+      - accion_cambiar_material_filtrante
+      - accion_ajustar_temperatura
+      - accion_calibrar_o_reparar_dosificadora
+      - accion_reparar_o_sustituir_caudalimetro
+
+  # ----------------------------------------------------------- pH (A1, J2)
+  - id: C5
+    descripcion: "pH 8,3: fuera de rango, sin cierre"
     respuestas:
       ph_fuera_7_2_a_8: si
-      ph_menor_6_o_mayor_9: no
-    espera: [accion_calcular_indice_langelier, accion_revisar_deposito_ph]
+    espera: [accion_revisar_deposito_regulador_ph, accion_calcular_indice_langelier]
     no_espera: [accion_cerrar_vaso]
 
-  - id: C5
-    descripcion: "pH extremo menor de 6,0 o mayor de 9,0 (motivo de cierre)"
+  - id: C6
+    descripcion: "pH 5,5: por debajo de 6, cierre además de corregir"
     respuestas:
       ph_fuera_7_2_a_8: si
       ph_menor_6_o_mayor_9: si
-    espera: [accion_cerrar_vaso]
-    no_espera: []
+    espera:
+      - accion_cerrar_vaso
+      - accion_revisar_deposito_regulador_ph
+      - accion_calcular_indice_langelier
 
-  - id: C6
-    descripcion: "Cloro libre fuera de rango (0,5-2,0 mg/l) en piscina al aire libre sin llegar a cierre"
+  # ------------------------------------------------- Cloro libre (A2, J1)
+  - id: C7
+    descripcion: "Cloro libre 0,3 mg/l en piscina al aire libre"
     respuestas:
       usa_cloro: si
       cloro_libre_fuera_0_5_a_2: si
-      cloro_libre_ausente_o_mayor_5: no
-      piscina_cubierta: no
     espera: [accion_revisar_deposito_desinfectante]
     no_espera: [accion_cerrar_vaso, accion_renovar_aire]
 
-  - id: C7
-    descripcion: "Cloro libre ausente o superior a 5 mg/l en piscina cubierta"
+  - id: C8
+    descripcion: "Cloro libre 6 mg/l en piscina cubierta"
     respuestas:
       usa_cloro: si
       cloro_libre_fuera_0_5_a_2: si
       cloro_libre_ausente_o_mayor_5: si
       piscina_cubierta: si
-    espera: [accion_cerrar_vaso, accion_renovar_aire]
-    no_espera: []
-
-  - id: C8
-    descripcion: "Cloro combinado superior a 0,6 mg/l sin superar 3 mg/l en piscina cubierta"
-    respuestas:
-      usa_cloro: si
-      cloro_combinado_mayor_0_6: si
-      piscina_cubierta: si
-    espera: [accion_renovar_aire]
-    no_espera: [accion_cerrar_vaso]
+    espera:
+      - accion_cerrar_vaso
+      - accion_revisar_deposito_desinfectante
+      - accion_renovar_aire
 
   - id: C9
-    descripcion: "Desagüe del fondo no visible (falta de transparencia)"
+    descripcion: "Cloro libre fuera de rango pero la piscina no usa cloro (A2 solo aplica con cloro)"
     respuestas:
-      desague_no_visible: si
-    espera: [accion_cerrar_vaso]
-    no_espera: []
+      usa_cloro: no
+      cloro_libre_fuera_0_5_a_2: si
+      cloro_libre_ausente_o_mayor_5: si
+    espera: []
+    no_espera: [accion_cerrar_vaso, accion_revisar_deposito_desinfectante]
 
+  # ------------------------------------------ Cloro combinado y bromo (A3, A4)
   - id: C10
-    descripcion: "Presencia de heces o vómitos en el agua"
+    descripcion: "Cloro combinado 3,5 mg/l"
     respuestas:
-      heces_o_vomitos: si
-    espera: [accion_retirar_heces_y_limpiar_vaso, accion_subir_desinfectante, accion_evacuar_banistas]
-    no_espera: []
+      usa_cloro: si
+      cloro_combinado_mayor_3: si
+    espera: [accion_cerrar_vaso]
+    no_espera: [accion_revisar_deposito_desinfectante]
 
   - id: C11
-    descripcion: "Análisis positivo en E. coli o Pseudomonas aeruginosa"
+    descripcion: "Bromo total 12 mg/l en piscina con bromo"
     respuestas:
-      analisis_e_coli_positivo: si
-    espera: [accion_cerrar_vaso, accion_cloracion_choque_sin_banistas, accion_nueva_muestra_control]
-    no_espera: []
+      usa_bromo: si
+      bromo_mayor_10: si
+    espera: [accion_cerrar_vaso]
 
+  # ---------------------------------------------------- Transparencia (A7)
   - id: C12
-    descripcion: "Fallo en la bomba dosificadora"
+    descripcion: "No se ve bien el desagüe pero sí el disco de Secchi"
     respuestas:
-      dosificadora_falla: si
-    espera: [accion_calibrar_revisar_bomba_dosificadora, accion_avisar_servicio_tecnico]
+      desague_no_visible: si
+      secchi_no_visible: no
+    espera: [falta_transparencia]
     no_espera: [accion_cerrar_vaso]
 
   - id: C13
-    descripcion: "Parámetros normales sin incidencias"
+    descripcion: "No se distingue ni el desagüe del fondo ni el disco de Secchi"
     respuestas:
-      ph_fuera_7_2_a_8: no
-      ph_menor_6_o_mayor_9: no
-      cloro_libre_fuera_0_5_a_2: no
-      cloro_libre_ausente_o_mayor_5: no
-      turbidez_mayor_5: no
-      turbidez_mayor_20: no
-      desague_no_visible: no
-      heces_o_vomitos: no
-      analisis_e_coli_positivo: no
-      dosificadora_falla: no
-    espera: []
-    no_espera: [accion_cerrar_vaso, accion_lavar_filtros_y_renovar_agua, accion_cambiar_material_filtrante]
+      desague_no_visible: si
+      secchi_no_visible: si
+    espera: [falta_transparencia, accion_cerrar_vaso]
+
+  # -------------------------------------------------- Temperatura (A8, J4)
+  - id: C14
+    descripcion: "Agua climatizada a 33 °C"
+    respuestas:
+      temperatura_agua_fuera_margen: si
+    espera: [accion_ajustar_temperatura]
+    no_espera: [accion_cerrar_vaso]
+
+  - id: C15
+    descripcion: "Agua climatizada a 42 °C"
+    respuestas:
+      temperatura_agua_fuera_margen: si
+      temperatura_agua_mayor_40: si
+    espera: [accion_cerrar_vaso, accion_ajustar_temperatura]
+
+  # ------------------------------------------- Sanitarias (A9, J6, J7, J8)
+  - id: C16
+    descripcion: "Heces o vómitos en el agua"
+    respuestas:
+      heces_o_vomitos: si
+    espera: [accion_retirar_residuos_desalojar_y_limpiar_vaso]
+    no_espera: [accion_cloracion_de_choque_y_nueva_muestra]
+
+  - id: C17
+    descripcion: "Indicadores microbiológicos fuera de margen sin E. coli ni Pseudomonas"
+    respuestas:
+      indicadores_microbiologicos_fuera: si
+    espera: [accion_cerrar_vaso, accion_investigar_origen_y_subir_cloro]
+    no_espera: [accion_cloracion_de_choque_y_nueva_muestra]
+
+  - id: C18
+    descripcion: "El análisis confirma E. coli"
+    respuestas:
+      indicadores_microbiologicos_fuera: si
+      analisis_e_coli_positivo: si
+    espera:
+      - accion_cerrar_vaso
+      - accion_investigar_origen_y_subir_cloro
+      - accion_cloracion_de_choque_y_nueva_muestra
+
+  # ----------------------------------------------------- Equipos (J9, J10)
+  - id: C19
+    descripcion: "Cloro libre bajo porque la bomba dosificadora falla"
+    respuestas:
+      usa_cloro: si
+      cloro_libre_fuera_0_5_a_2: si
+      dosificadora_falla: si
+    espera: [accion_revisar_deposito_desinfectante, accion_calibrar_o_reparar_dosificadora]
+    no_espera: [accion_cerrar_vaso]
+
+  - id: C20
+    descripcion: "Caudalímetro obstruido con el agua dentro de rango"
+    respuestas:
+      caudalimetro_obstruido: si
+    espera: [accion_reparar_o_sustituir_caudalimetro]
+    no_espera: [accion_cerrar_vaso, accion_calibrar_o_reparar_dosificadora]
+
+  # -------------------------------------------- Varias incidencias juntas
+  - id: C21
+    descripcion: "pH 9,2 y turbidez 10 UNF a la vez: el cierre convive con las correctoras"
+    respuestas:
+      ph_fuera_7_2_a_8: si
+      ph_menor_6_o_mayor_9: si
+      turbidez_mayor_5: si
+    espera:
+      - accion_cerrar_vaso
+      - accion_revisar_deposito_regulador_ph
+      - accion_calcular_indice_langelier
+      - accion_lavar_filtros_y_renovar_agua
+    no_espera: [accion_cambiar_material_filtrante]
