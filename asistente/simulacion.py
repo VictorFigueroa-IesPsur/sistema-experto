@@ -26,7 +26,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from difuso import difuso
+from .difuso import difuso
 
 # ---------------------------------------------------------------------------
 # Parámetros del modelo
